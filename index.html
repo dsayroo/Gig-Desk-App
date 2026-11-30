@@ -145,7 +145,7 @@ const SECTIONS = [
  {key:'music', title:'Music preferences', blurb:'What to play, what never to play.', fields:[
    {k:'genres', label:'Genres you want to hear', type:'chips', opts:['Top 40','Hip-hop','R&B','Latin','Reggaeton','Bachata','Salsa','Cumbia','Country','Rock','80s','90s','2000s','EDM','Afrobeats','Motown','Jazz']},
    {k:'mustPlay', label:'Must-play songs', type:'textarea', req:1, ph:'One per line: Song — Artist'},
-   {k:'doNotPlay', label:'Do-not-play list', type:'textarea'},
+   {k:'doNotPlay', label:'Do-not-play list', type:'textarea', hideIf:'dnp'},
    {k:'clean', label:'Clean (radio) edits only?', type:'yesno'},
    {k:'requests', label:'Take guest requests?', type:'select', opts:['Yes','Only if they fit the vibe','No']},
    {k:'cocktail', label:'Cocktail & dinner music vibe', type:'text', ph:'Acoustic covers, jazz, Latin lounge…'}]},
@@ -155,6 +155,10 @@ const SECTIONS = [
    {k:'vendors', label:'Photographer / videographer (names & phones)', type:'text'},
    {k:'access', label:'Accessibility or special needs', type:'textarea'},
    {k:'notes', label:'Anything else we should know', type:'textarea'}]},
+ {key:'songRequests', title:'Song requests', blurb:'Songs you’d love to hear. We’ll play them when they fit the moment.', fields:[
+   {k:'songs', label:'Your song requests', type:'list', req:1, cols:[{k:'song',label:'Song',ph:'September'},{k:'artist',label:'Artist',ph:'Earth, Wind & Fire'},{k:'note',label:'When or for whom (optional)',ph:'Dancing · for Grandma'}]}]},
+ {key:'dnp', title:'Do not play', blurb:'Songs or artists we should never play. Type an artist’s name on its own to rule out all their songs.', fields:[
+   {k:'items', label:'Do not play', type:'list', req:1, cols:[{k:'what',label:'Song or artist',ph:'Cha Cha Slide · or · Pitbull'},{k:'by',label:'Artist (if it’s a song)',ph:'DJ Casper'}]}]},
 ];
 
 const SEC = Object.fromEntries(SECTIONS.map(s => [s.key, s]));
@@ -179,6 +183,7 @@ if (G){ try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r
 let saveT;
 function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({a: A, sentAt})); } catch { if (stored){ stored = false; render(); } } }, 300); }
 const secs = () => (G?.s || []).filter(k => SEC[k]);
+const flds = s => s.fields.filter(f => !f.hideIf || !secs().includes(f.hideIf));
 const dj = () => 'your DJ';
 const SHEET = {open: false, text: '', copied: false};
 
@@ -215,7 +220,7 @@ function render(){
     <div class="panel" id="status">${statusHTML()}</div>
     <p class="small muted">Your answers save on this phone as you type, so you can come back any time. When you’re ready, tap <b>Send to my DJ</b> at the bottom.</p>
     ${ss.map(k => { const s = SEC[k]; const open = !secDone(k) && !opened; if (open) opened = true;
-      return `<details class="fs" id="sec-${k}"${open ? ' open' : ''}><summary><span><h3>${esc(s.title)}</h3><span class="small muted">${esc(s.blurb)}</span></span><span data-sec="${k}">${secDone(k) ? '<span class="pill ok">Done</span>' : '<span class="pill warn">Needed</span>'}</span></summary><div class="in"><div class="grid">${s.fields.filter(f => !['list','chips','textarea'].includes(f.type)).map(f => field(k, f)).join('')}</div>${s.fields.filter(f => ['list','chips','textarea'].includes(f.type)).map(f => field(k, f)).join('')}</div></details>`; }).join('')}
+      return `<details class="fs" id="sec-${k}"${open ? ' open' : ''}><summary><span><h3>${esc(s.title)}</h3><span class="small muted">${esc(s.blurb)}</span></span><span data-sec="${k}">${secDone(k) ? '<span class="pill ok">Done</span>' : '<span class="pill warn">Needed</span>'}</span></summary><div class="in"><div class="grid">${flds(s).filter(f => !['list','chips','textarea'].includes(f.type)).map(f => field(k, f)).join('')}</div>${flds(s).filter(f => ['list','chips','textarea'].includes(f.type)).map(f => field(k, f)).join('')}</div></details>`; }).join('')}
     <p class="small muted" style="text-align:center">Event code ${esc(G.c)}</p>
   </div>
   <div class="dock"><div class="in"><span class="small muted">${sentAt ? 'Last sent ' + new Date(sentAt).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : 'Not sent yet'}</span><button class="btn pri" data-act="send">Send to my DJ</button></div></div>
